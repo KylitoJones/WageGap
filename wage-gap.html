@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920" />
+<title>Wage Gap Visualization</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.15.0/Recharts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0f0f1a; }
+  #root { width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo } = React;
+const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } = Recharts;
+
+const RAW_DATA = [
+  { year: 2003, wm: 1.0, ww: 0.67, bm: 0.66, bw: 0.545, am: 0.989, aw: 0.738, hm: 0.566, hw: 0.46 },
+  { year: 2004, wm: 1.0, ww: 0.665, bm: 0.645, bw: 0.532, am: 1.039, aw: 0.742, hm: 0.589, hw: 0.464 },
+  { year: 2005, wm: 1.0, ww: 0.654, bm: 0.647, bw: 0.545, am: 1.02, aw: 0.723, hm: 0.564, hw: 0.454 },
+  { year: 2006, wm: 1.0, ww: 0.684, bm: 0.66, bw: 0.567, am: 1.117, aw: 0.783, hm: 0.574, hw: 0.473 },
+  { year: 2007, wm: 1.0, ww: 0.681, bm: 0.646, bw: 0.593, am: 1.039, aw: 0.783, hm: 0.579, hw: 0.484 },
+  { year: 2008, wm: 1.0, ww: 0.682, bm: 0.658, bw: 0.551, am: 1.036, aw: 0.784, hm: 0.59, hw: 0.473 },
+  { year: 2009, wm: 1.0, ww: 0.711, bm: 0.678, bw: 0.561, am: 1.109, aw: 0.813, hm: 0.58, hw: 0.501 },
+  { year: 2010, wm: 1.0, ww: 0.708, bm: 0.649, bw: 0.566, am: 1.001, aw: 0.761, hm: 0.587, hw: 0.49 },
+  { year: 2011, wm: 1.0, ww: 0.701, bm: 0.674, bw: 0.565, am: 1.011, aw: 0.745, hm: 0.57, hw: 0.482 },
+  { year: 2012, wm: 1.0, ww: 0.7, bm: 0.647, bw: 0.553, am: 1.057, aw: 0.804, hm: 0.586, hw: 0.48 },
+  { year: 2013, wm: 1.0, ww: 0.715, bm: 0.668, bw: 0.569, am: 1.081, aw: 0.817, hm: 0.601, hw: 0.501 },
+  { year: 2014, wm: 1.0, ww: 0.702, bm: 0.691, bw: 0.545, am: 1.044, aw: 0.82, hm: 0.593, hw: 0.488 },
+  { year: 2015, wm: 1.0, ww: 0.712, bm: 0.691, bw: 0.581, am: 1.084, aw: 0.822, hm: 0.63, hw: 0.518 },
+  { year: 2016, wm: 1.0, ww: 0.737, bm: 0.7, bw: 0.566, am: 1.116, aw: 0.81, hm: 0.654, hw: 0.493 },
+  { year: 2017, wm: 1.0, ww: 0.741, bm: 0.658, bw: 0.463, am: 1.112, aw: 0.834, hm: 0.597, hw: 0.523 },
+  { year: 2018, wm: 1.0, ww: 0.726, bm: 0.651, bw: 0.558, am: 1.113, aw: 0.847, hm: 0.605, hw: 0.532 },
+  { year: 2019, wm: 1.0, ww: 0.744, bm: 0.666, bw: 0.591, am: 1.125, aw: 0.885, hm: 0.601, hw: 0.508 },
+  { year: 2020, wm: 1.0, ww: 0.724, bm: 0.658, bw: 0.599, am: 1.125, aw: 0.87, hm: 0.599, hw: 0.499 },
+  { year: 2021, wm: 1.0, ww: 0.743, bm: 0.647, bw: 0.615, am: 1.158, aw: 0.843, hm: 0.618, hw: 0.523 },
+  { year: 2022, wm: 1.0, ww: 0.768, bm: 0.706, bw: 0.618, am: 1.197, aw: 0.941, hm: 0.624, hw: 0.534 },
+  { year: 2023, wm: 1.0, ww: 0.77, bm: 0.699, bw: 0.607, am: 1.191, aw: 0.796, hm: 0.629, hw: 0.542 },
+  { year: 2024, wm: 1.0, ww: 0.739, bm: 0.671, bw: 0.596, am: 1.209, aw: 0.906, hm: 0.64, hw: 0.547 },
+];
+
+const GROUPS = [
+  { key: "wm", label: "White men", color: "#94a3b8", race: "White", gender: "Men", dash: undefined },
+  { key: "ww", label: "White women", color: "#94a3b8", race: "White", gender: "Women", dash: "6 3" },
+  { key: "bm", label: "Black men", color: "#f59e0b", race: "Black", gender: "Men", dash: undefined },
+  { key: "bw", label: "Black women", color: "#f59e0b", race: "Black", gender: "Women", dash: "6 3" },
+  { key: "am", label: "Asian men", color: "#10b981", race: "Asian", gender: "Men", dash: undefined },
+  { key: "aw", label: "Asian women", color: "#10b981", race: "Asian", gender: "Women", dash: "6 3" },
+  { key: "hm", label: "Hispanic men", color: "#f43f5e", race: "Hispanic", gender: "Men", dash: undefined },
+  { key: "hw", label: "Hispanic women", color: "#f43f5e", race: "Hispanic", gender: "Women", dash: "6 3" },
+];
+
+const PRESETS = [
+  { label: "All groups", keys: ["wm","ww","bm","bw","am","aw","hm","hw"] },
+  { label: "Men only", keys: ["wm","bm","am","hm"] },
+  { label: "Women only", keys: ["ww","bw","aw","hw"] },
+  { label: "Gender gap (White)", keys: ["wm","ww"] },
+  { label: "Gender gap (Black)", keys: ["bm","bw"] },
+  { label: "Gender gap (Asian)", keys: ["am","aw"] },
+  { label: "Gender gap (Hispanic)", keys: ["hm","hw"] },
+];
+
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  const sorted = [...payload].sort((a, b) => b.value - a.value);
+  return (
+    <div style={{
+      background: "#1a1a2e",
+      border: "1px solid rgba(255,255,255,0.12)",
+      borderRadius: 10,
+      padding: "14px 20px",
+      fontFamily: "'DM Sans', sans-serif",
+      minWidth: 200,
+      boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
+    }}>
+      <div style={{ color: "#fff", fontWeight: 700, fontSize: 16, marginBottom: 10, letterSpacing: 0.5 }}>{label}</div>
+      {sorted.map((entry, i) => (
+        <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20, padding: "4px 0" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 12, height: 12, borderRadius: "50%", background: entry.color, flexShrink: 0 }} />
+            <span style={{ color: "rgba(255,255,255,0.7)", fontSize: 14 }}>{entry.name}</span>
+          </div>
+          <span style={{ color: "#fff", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
+            {entry.value === 1 ? "$1.00" : `${(entry.value * 100).toFixed(1)}¢`}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+function App() {
+  const [activeKeys, setActiveKeys] = useState(new Set(["wm","ww","bm","bw","am","aw","hm","hw"]));
+  const [hoveredGroup, setHoveredGroup] = useState(null);
+  const [activePreset, setActivePreset] = useState(0);
+
+  const toggleKey = (key) => {
+    setActivePreset(null);
+    setActiveKeys(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const applyPreset = (idx) => {
+    setActivePreset(idx);
+    setActiveKeys(new Set(PRESETS[idx].keys));
+  };
+
+  const latest = RAW_DATA[RAW_DATA.length - 1];
+  const earliest = RAW_DATA[0];
+
+  const summaryGroups = useMemo(() => {
+    return GROUPS.filter(g => g.key !== "wm" && activeKeys.has(g.key))
+      .map(g => ({
+        ...g,
+        current: latest[g.key],
+        start: earliest[g.key],
+        change: latest[g.key] - earliest[g.key],
+      }))
+      .sort((a, b) => b.current - a.current);
+  }, [activeKeys]);
+
+  return (
+    <div style={{
+      width: 1920,
+      height: 1080,
+      background: "#0f0f1a",
+      color: "#fff",
+      fontFamily: "'DM Sans', sans-serif",
+      display: "flex",
+      padding: "48px 64px",
+      gap: 48,
+      overflow: "hidden",
+    }}>
+      {/* Left: Chart area */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+        {/* Header */}
+        <div style={{ marginBottom: 28 }}>
+          <h1 style={{
+            fontFamily: "'DM Serif Display', serif",
+            fontSize: 44,
+            fontWeight: 400,
+            lineHeight: 1.15,
+            margin: 0,
+            color: "#fff",
+          }}>
+            For every $1 earned by white men
+          </h1>
+          <p style={{
+            color: "rgba(255,255,255,0.4)",
+            fontSize: 16,
+            marginTop: 10,
+            lineHeight: 1.5,
+          }}>
+            Median weekly earnings, {earliest.year}–{latest.year} · Solid = men, dashed = women
+          </p>
+        </div>
+
+        {/* Presets */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 18 }}>
+          {PRESETS.map((p, i) => (
+            <button
+              key={i}
+              onClick={() => applyPreset(i)}
+              style={{
+                padding: "7px 18px",
+                borderRadius: 20,
+                border: activePreset === i ? "1px solid rgba(255,255,255,0.5)" : "1px solid rgba(255,255,255,0.12)",
+                background: activePreset === i ? "rgba(255,255,255,0.1)" : "transparent",
+                color: activePreset === i ? "#fff" : "rgba(255,255,255,0.5)",
+                fontSize: 14,
+                fontWeight: 500,
+                cursor: "pointer",
+                transition: "all 0.2s",
+                fontFamily: "'DM Sans', sans-serif",
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Legend */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 24 }}>
+          {GROUPS.map(g => {
+            const isActive = activeKeys.has(g.key);
+            const isHovered = hoveredGroup === g.key;
+            return (
+              <button
+                key={g.key}
+                onClick={() => toggleKey(g.key)}
+                onMouseEnter={() => setHoveredGroup(g.key)}
+                onMouseLeave={() => setHoveredGroup(null)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "6px 14px",
+                  borderRadius: 6,
+                  border: "none",
+                  background: isActive ? "rgba(255,255,255,0.06)" : "transparent",
+                  cursor: "pointer",
+                  opacity: isActive ? 1 : 0.3,
+                  transition: "all 0.2s",
+                  transform: isHovered ? "scale(1.05)" : "scale(1)",
+                  fontFamily: "'DM Sans', sans-serif",
+                }}
+              >
+                <div style={{
+                  width: 24,
+                  height: 3,
+                  borderRadius: 2,
+                  background: g.dash ? "transparent" : g.color,
+                  ...(g.dash ? { backgroundImage: `repeating-linear-gradient(90deg, ${g.color} 0px, ${g.color} 6px, transparent 6px, transparent 9px)` } : {}),
+                }} />
+                <span style={{ color: "rgba(255,255,255,0.75)", fontSize: 14, fontWeight: 500 }}>{g.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Chart */}
+        <div style={{
+          flex: 1,
+          background: "rgba(255,255,255,0.02)",
+          borderRadius: 14,
+          border: "1px solid rgba(255,255,255,0.06)",
+          padding: "20px 16px 8px 0",
+        }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={RAW_DATA} margin={{ top: 12, right: 40, left: 16, bottom: 12 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+              <XAxis
+                dataKey="year"
+                tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}
+                tickLine={false}
+                axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
+                interval={1}
+              />
+              <YAxis
+                domain={[0.4, 1.25]}
+                tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}
+                tickLine={false}
+                axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
+                tickFormatter={v => `${(v * 100).toFixed(0)}¢`}
+                ticks={[0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]}
+              />
+              <ReferenceLine
+                y={1}
+                stroke="rgba(255,255,255,0.2)"
+                strokeDasharray="4 4"
+                label={{
+                  value: "$1.00 — White men baseline",
+                  position: "insideTopRight",
+                  fill: "rgba(255,255,255,0.25)",
+                  fontSize: 13,
+                  fontFamily: "'DM Sans', sans-serif",
+                }}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              {GROUPS.filter(g => g.key !== "wm").map(g => (
+                <Line
+                  key={g.key}
+                  type="monotone"
+                  dataKey={g.key}
+                  name={g.label}
+                  stroke={g.color}
+                  strokeWidth={hoveredGroup === g.key ? 3.5 : activeKeys.has(g.key) ? 2.5 : 0}
+                  strokeDasharray={g.dash}
+                  dot={false}
+                  opacity={
+                    hoveredGroup
+                      ? hoveredGroup === g.key ? 1 : 0.12
+                      : activeKeys.has(g.key) ? 0.85 : 0
+                  }
+                  activeDot={activeKeys.has(g.key) ? { r: 5, fill: g.color, stroke: "#0f0f1a", strokeWidth: 2 } : false}
+                  hide={!activeKeys.has(g.key)}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Right: Summary panel */}
+      <div style={{ width: 380, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <h2 style={{
+          fontSize: 14,
+          fontWeight: 600,
+          textTransform: "uppercase",
+          letterSpacing: 2,
+          color: "rgba(255,255,255,0.3)",
+          marginBottom: 20,
+          marginTop: 8,
+        }}>
+          {latest.year} Snapshot
+        </h2>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10, overflow: "hidden" }}>
+          {summaryGroups.map(g => (
+            <div
+              key={g.key}
+              onMouseEnter={() => setHoveredGroup(g.key)}
+              onMouseLeave={() => setHoveredGroup(null)}
+              style={{
+                padding: "16px 20px",
+                borderRadius: 12,
+                background: hoveredGroup === g.key ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.025)",
+                border: `1px solid ${hoveredGroup === g.key ? g.color + "40" : "rgba(255,255,255,0.05)"}`,
+                cursor: "default",
+                transition: "all 0.2s",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ width: 10, height: 10, borderRadius: "50%", background: g.color, flexShrink: 0 }} />
+                <span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.7)" }}>{g.label}</span>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <span style={{
+                  fontSize: 28,
+                  fontWeight: 700,
+                  color: "#fff",
+                  fontVariantNumeric: "tabular-nums",
+                  letterSpacing: -0.5,
+                }}>
+                  {(g.current * 100).toFixed(0)}¢
+                </span>
+                <div style={{
+                  fontSize: 12,
+                  color: g.change >= 0 ? "#34d399" : "#f87171",
+                  fontWeight: 500,
+                  marginTop: 2,
+                }}>
+                  {g.change >= 0 ? "▲" : "▼"} {Math.abs(g.change * 100).toFixed(1)}¢ since {earliest.year}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p style={{ color: "rgba(255,255,255,0.15)", fontSize: 12, marginTop: 20, lineHeight: 1.5 }}>
+          Based on median weekly earnings of full-time wage and salary workers
+        </p>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById("root"));
+</script>
+</body>
+</html>
